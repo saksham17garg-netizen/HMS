@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MediCare HMS</title>
+<style>
+:root{--bg:#f4f7fa;--sf:#fff;--tx:#1b2733;--mu:#667685;--bd:#dde4ea;--pr:#0f766e;--dg:#c0392b;--ok:#1e8e4e;--wn:#b7791f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161c;--sf:#18222b;--tx:#e6edf3;--mu:#8fa1b0;--bd:#2a3743;--pr:#2bb3a6;--dg:#ff7b6b;--ok:#4cc58a;--wn:#e3b04b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f161c;--sf:#18222b;--tx:#e6edf3;--mu:#8fa1b0;--bd:#2a3743;--pr:#2bb3a6;--dg:#ff7b6b;--ok:#4cc58a;--wn:#e3b04b;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--sf);border-right:1px solid var(--bd);padding:20px 12px;position:sticky;top:0;align-self:start;height:100vh}
+.logo{font-weight:700;font-size:18px;color:var(--pr);padding:0 10px 18px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:10px 12px;border-radius:8px;font-size:15px;cursor:pointer;margin-bottom:2px}
+nav button:hover{background:var(--bg)}
+nav button.on{background:var(--pr);color:#fff}
+main{padding:24px;max-width:1100px;width:100%}
+h1{margin:0 0 18px;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:18px}
+.stat b{display:block;font-size:26px;color:var(--pr)}
+.stat span{color:var(--mu);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:4px;flex:1 1 140px}
+input,select{padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:14px;width:100%}
+.btn{background:var(--pr);color:#fff;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn.s{padding:5px 10px;font-size:12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.btn.d{color:var(--dg)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--bd);font-size:14px}
+th{color:var(--mu);font-weight:600;font-size:12px;text-transform:uppercase}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;border:1px solid currentColor}
+.ok{color:var(--ok)}.wn{color:var(--wn)}.dg{color:var(--dg)}
+.empty{color:var(--mu);padding:14px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+@media(max-width:760px){
+.app{grid-template-columns:1fr}
+aside{position:sticky;height:auto;z-index:5;border-right:0;border-bottom:1px solid var(--bd);padding:10px;top:env(safe-area-inset-top,0px)}
+.logo{padding:0 4px 8px}
+nav{display:flex;overflow-x:auto;gap:4px}
+nav button{width:auto;white-space:nowrap}
+main{padding:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside><div class="logo">✚ MediCare HMS</div><nav id="nav"></nav></aside>
+<main id="main"></main>
+</div>
+<script>
+const KEY="hms_v1";
+const seed={n:20,
+patients:[{id:1,name:"Aarav Sharma",age:34,gender:"Male",phone:"9876500011",ailment:"Fever",status:"Admitted"},{id:2,name:"Meera Joshi",age:52,gender:"Female",phone:"9876500022",ailment:"Diabetes check",status:"Outpatient"},{id:3,name:"Rohan Verma",age:27,gender:"Male",phone:"9876500033",ailment:"Fracture",status:"Admitted"}],
+doctors:[{id:4,name:"Dr. Priya Nair",dept:"General Medicine",phone:"9811100001",avail:true},{id:5,name:"Dr. Sanjay Rao",dept:"Orthopedics",phone:"9811100002",avail:true},{id:6,name:"Dr. Anita Das",dept:"Cardiology",phone:"9811100003",avail:false}],
+appts:[],bills:[{id:7,pid:1,desc:"Room charges (2 days)",amt:6000,paid:false},{id:8,pid:2,desc:"Consultation",amt:800,paid:true}]};
+const today=new Date().toISOString().slice(0,10);
+seed.appts=[{id:9,pid:2,did:4,date:today,time:"10:30",status:"Scheduled"},{id:10,pid:3,did:5,date:today,time:"12:00",status:"Scheduled"}];
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.patients)S=JSON.parse(JSON.stringify(seed));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pn=id=>{const p=S.patients.find(x=>x.id==id);return p?esc(p.name):"—"};
+const dn=id=>{const d=S.doctors.find(x=>x.id==id);return d?esc(d.name):"—"};
+const money=n=>"₹"+Number(n).toLocaleString("en-IN");
+const nid=()=>S.n++;
+const views={dashboard:"Dashboard",patients:"Patients",doctors:"Doctors",appts:"Appointments",bills:"Billing"};
+let view="dashboard",q="";
+$("nav").innerHTML=Object.entries(views).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join("");
+$("nav").onclick=e=>{const v=e.target.dataset.v;if(v){view=v;q="";render()}};
+const val=id=>$(id).value.trim();
+const fld=(id,l,t="text",extra="")=>`<label>${l}<input id="${id}" type="${t}" ${extra}></label>`;
+const sel=(id,l,opts)=>`<label>${l}<select id="${id}">${opts}</select></label>`;
+const pOpts=()=>S.patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+const dOpts=()=>S.doctors.filter(d=>d.avail).map(d=>`<option value="${d.id}">${esc(d.name)} (${esc(d.dept)})</option>`).join("");
+const tbl=(h,rows)=>rows.length?`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<div class="empty">No records yet.</div>`;
+const act=(fn,id,l,c="")=>`<button class="btn s ${c}" onclick="${fn}(${id})">${l}</button>`;
+const tag=(t,c)=>`<span class="tag ${c}">${t}</span>`;
+
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  $("main").innerHTML=`<h1>${views[view]}</h1>`+({dashboard,patients,doctors,appts,bills}[view])();
+  if(view==="patients")list();
+}
+function dashboard(){
+  const td=S.appts.filter(a=>a.date===today&&a.status==="Scheduled").length;
+  const due=S.bills.filter(b=>!b.paid).reduce((s,b)=>s+b.amt,0);
+  const col=S.bills.filter(b=>b.paid).reduce((s,b)=>s+b.amt,0);
+  const st=[[S.patients.length,"Total patients"],[S.patients.filter(p=>p.status==="Admitted").length,"Admitted now"],[S.doctors.filter(d=>d.avail).length+"/"+S.doctors.length,"Doctors available"],[td,"Appointments today"],[money(due),"Pending payments"],[money(col),"Collected"]];
+  const up=S.appts.filter(a=>a.status==="Scheduled").sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,6);
+  return `<div class="grid">${st.map(s=>`<div class="card stat" style="margin:0"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("")}</div>
+  <div class="card"><b>Upcoming appointments</b>${tbl(["Patient","Doctor","Date","Time"],up.map(a=>`<tr><td>${pn(a.pid)}</td><td>${dn(a.did)}</td><td>${a.date}</td><td>${a.time}</td></tr>`))}</div>`;
+}
+function patients(){
+  return `<div class="card"><div class="row">${fld("pName","Full name")}${fld("pAge","Age","number",'min="0" max="120"')}
+  ${sel("pGen","Gender","<option>Male</option><option>Female</option><option>Other</option>")}${fld("pPh","Phone","tel")}${fld("pAil","Ailment / reason")}
+  ${sel("pSt","Status","<option>Outpatient</option><option>Admitted</option>")}<button class="btn" onclick="addPatient()">Add patient</button></div></div>
+  <div class="card"><div class="top"><b>Patient records</b><input id="srch" placeholder="Search name or ailment…" style="max-width:240px" oninput="q=this.value;list()"></div><div id="plist"></div></div>`;
+}
+function list(){
+  const k=q.toLowerCase();
+  const r=S.patients.filter(p=>(p.name+p.ailment).toLowerCase().includes(k));
+  $("plist").innerHTML=tbl(["Name","Age","Gender","Phone","Ailment","Status",""],r.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.age}</td><td>${p.gender}</td><td>${esc(p.phone)}</td><td>${esc(p.ailment)}</td><td>${tag(p.status,p.status==="Admitted"?"wn":"ok")}</td><td>${act("togglePatient",p.id,p.status==="Admitted"?"Discharge":"Admit")} ${act("delPatient",p.id,"Delete","d")}</td></tr>`));
+}
+function addPatient(){
+  const name=val("pName"),age=+val("pAge");
+  if(!name||!age)return alert("Please enter a name and a valid age.");
+  S.patients.push({id:nid(),name,age,gender:val("pGen"),phone:val("pPh"),ailment:val("pAil")||"—",status:val("pSt")});
+  save();render();
+}
+function togglePatient(id){const p=S.patients.find(x=>x.id==id);p.status=p.status==="Admitted"?"Outpatient":"Admitted";save();render()}
+function delPatient(id){
+  if(!confirm("Delete this patient and their appointments and bills?"))return;
+  S.patients=S.patients.filter(p=>p.id!=id);S.appts=S.appts.filter(a=>a.pid!=id);S.bills=S.bills.filter(b=>b.pid!=id);save();render();
+}
+function doctors(){
+  return `<div class="card"><div class="row">${fld("dName","Doctor name")}${fld("dDept","Department")}${fld("dPh","Phone","tel")}<button class="btn" onclick="addDoctor()">Add doctor</button></div></div>
+  <div class="card">${tbl(["Name","Department","Phone","Availability",""],S.doctors.map(d=>`<tr><td>${esc(d.name)}</td><td>${esc(d.dept)}</td><td>${esc(d.phone)}</td><td>${tag(d.avail?"Available":"Off duty",d.avail?"ok":"dg")}</td><td>${act("togDoc",d.id,"Toggle")} ${act("delDoc",d.id,"Delete","d")}</td></tr>`))}</div>`;
+}
+function addDoctor(){
+  const name=val("dName"),dept=val("dDept");
+  if(!name||!dept)return alert("Name and department are required.");
+  S.doctors.push({id:nid(),name,dept,phone:val("dPh"),avail:true});save();render();
+}
+function togDoc(id){const d=S.doctors.find(x=>x.id==id);d.avail=!d.avail;save();render()}
+function delDoc(id){
+  if(!confirm("Delete this doctor and their appointments?"))return;
+  S.doctors=S.doctors.filter(d=>d.id!=id);S.appts=S.appts.filter(a=>a.did!=id);save();render();
+}
+function appts(){
+  const ok=S.patients.length&&S.doctors.some(d=>d.avail);
+  const rows=[...S.appts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(a=>`<tr><td>${pn(a.pid)}</td><td>${dn(a.did)}</td><td>${a.date}</td><td>${a.time}</td><td>${tag(a.status,a.status==="Completed"?"ok":a.status==="Cancelled"?"dg":"wn")}</td><td>${a.status==="Scheduled"?act("setAppt",a.id+",'Completed'","Complete")+" "+act("setAppt",a.id+",'Cancelled'","Cancel"):""} ${act("delAppt",a.id,"Delete","d")}</td></tr>`);
+  return `<div class="card">${ok?`<div class="row">${sel("aP","Patient",pOpts())}${sel("aD","Doctor",dOpts())}${fld("aDate","Date","date",`value="${today}" min="${today}"`)}${fld("aTime","Time","time",'value="09:00"')}<button class="btn" onclick="addAppt()">Book</button></div>`:`<div class="empty">Add at least one patient and one available doctor to book appointments.</div>`}</div>
+  <div class="card">${tbl(["Patient","Doctor","Date","Time","Status",""],rows)}</div>`;
+}
+function addAppt(){
+  const a={id:nid(),pid:+val("aP"),did:+val("aD"),date:val("aDate"),time:val("aTime"),status:"Scheduled"};
+  if(!a.date||!a.time)return alert("Pick a date and time.");
+  if(S.appts.some(x=>x.did===a.did&&x.date===a.date&&x.time===a.time&&x.status==="Scheduled"))return alert("That doctor already has an appointment at this time.");
+  S.appts.push(a);save();render();
+}
+function setAppt(id,s){S.appts.find(x=>x.id==id).status=s;save();render()}
+function delAppt(id){S.appts=S.appts.filter(a=>a.id!=id);save();render()}
+function bills(){
+  const rows=S.bills.map(b=>`<tr><td>#${b.id}</td><td>${pn(b.pid)}</td><td>${esc(b.desc)}</td><td>${money(b.amt)}</td><td>${tag(b.paid?"Paid":"Unpaid",b.paid?"ok":"dg")}</td><td>${act("togBill",b.id,b.paid?"Mark unpaid":"Mark paid")} ${act("printBill",b.id,"Print")} ${act("delBill",b.id,"Delete","d")}</td></tr>`);
+  return `<div class="card">${S.patients.length?`<div class="row">${sel("bP","Patient",pOpts())}${fld("bDesc","Description")}${fld("bAmt","Amount (₹)","number",'min="1"')}<button class="btn" onclick="addBill()">Create bill</button></div>`:`<div class="empty">Add a patient first.</div>`}</div>
+  <div class="card">${tbl(["Bill","Patient","Description","Amount","Status",""],rows)}</div>`;
+}
+function addBill(){
+  const amt=+val("bAmt"),desc=val("bDesc");
+  if(!desc||amt<=0)return alert("Enter a description and a positive amount.");
+  S.bills.push({id:nid(),pid:+val("bP"),desc,amt,paid:false});save();render();
+}
+function togBill(id){const b=S.bills.find(x=>x.id==id);b.paid=!b.paid;save();render()}
+function delBill(id){S.bills=S.bills.filter(b=>b.id!=id);save();render()}
+function printBill(id){
+  const b=S.bills.find(x=>x.id==id),w=window.open("","_blank","width=480,height=520");
+  if(!w)return alert("Please allow pop-ups to print the invoice.");
+  w.document.write(`<title>Invoice #${b.id}</title><body style="font-family:sans-serif;padding:30px"><h2>MediCare Hospital</h2><h3>Invoice #${b.id}</h3><p>Patient: ${pn(b.pid)}</p><p>Date: ${today}</p><p>${esc(b.desc)}</p><h2>${money(b.amt)}</h2><p>Status: ${b.paid?"PAID":"UNPAID"}</p>`);
+  w.document.close();w.print();
+}
+render();
+</script>
+</body>
+</html>
